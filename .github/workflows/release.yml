@@ -1,0 +1,49 @@
+# Legt bei einem Tag wie v1.4.0 automatisch ein GitHub-Release an und hängt
+# ein Zip mit index.html, css/ und js/ daran – ohne README, Changelog und
+# Entwicklungsdateien.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write        # zum Anlegen des Releases
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version gegen Tag prüfen
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          VERSION=$(sed -n "s/.*VERSION = '\([^']*\)'.*/\1/p" js/version.js)
+          echo "Tag: $TAG, js/version.js: $VERSION"
+          if [ "$TAG" != "$VERSION" ]; then
+            echo "::error::Tag $TAG passt nicht zu js/version.js ($VERSION)."
+            exit 1
+          fi
+
+      - name: Paket schnüren
+        run: ./pack.sh
+
+      - name: Änderungen aus dem Changelog ziehen
+        run: |
+          awk -v v="${GITHUB_REF_NAME#v}" '
+            /^## \[/ { keep = ($0 ~ "\\[" v "\\]") }
+            keep     { print }
+          ' CHANGELOG.md > RELEASE_NOTES.md
+          echo >> RELEASE_NOTES.md
+          echo "Das Zip enthält nur die zum Betrieb nötigen Dateien: \`index.html\`, \`css/\` und \`js/\`." >> RELEASE_NOTES.md
+          echo "Entpacken und den Inhalt auf den Webspace legen – ein Server, der \`.js\` als \`text/javascript\` ausliefert, genügt." >> RELEASE_NOTES.md
+          cat RELEASE_NOTES.md
+
+      - name: Release anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" panorama-viewer-*.zip \
+            --title "Panorama Viewer ${GITHUB_REF_NAME#v}" \
+            --notes-file RELEASE_NOTES.md

@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Panorama Viewer</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>🌐</text></svg>">
+</head>
+<body>
+
+<div id="stage">
+  <canvas id="gl"></canvas>
+  <canvas id="ink"></canvas>
+  <canvas id="compass" class="hidden"></canvas>
+
+  <!-- Drop-Zone / Startbildschirm -->
+  <div id="dropzone" class="overlay">
+    <div class="dz-card">
+      <div class="dz-icon">🌐</div>
+      <h1>Panorama Viewer</h1>
+      <p>Equirektangulare Panoramen betrachten, projizieren und den aktuellen<br>Ausschnitt hochaufgelöst exportieren.</p>
+      <div class="dz-actions">
+        <button id="dz-open" class="btn primary">Bild öffnen …</button>
+        <button id="dz-demo" class="btn">Demo-Panorama</button>
+      </div>
+      <p class="dz-hint">oder Datei einfach hierher ziehen</p>
+    </div>
+  </div>
+
+  <!-- Ladeanzeige -->
+  <div id="loading" class="overlay hidden">
+    <div class="load-card">
+      <div class="spinner"></div>
+      <div id="load-text">Lade …</div>
+      <div class="bar"><div id="load-bar"></div></div>
+    </div>
+  </div>
+
+  <!-- Kopfleiste -->
+  <header id="topbar" class="hidden">
+    <button id="btn-open" class="icon" title="Bild öffnen (O)">📂</button>
+    <div class="sep"></div>
+    <label class="field compact">
+      <span>Projektion</span>
+      <select id="sel-proj"></select>
+    </label>
+    <label class="field compact" id="fov-field">
+      <span>Blickfeld <b id="fov-val">75°</b></span>
+      <input id="rng-fov" type="range" min="5" max="170" step="0.5" value="75">
+    </label>
+    <div class="spacer"></div>
+    <button id="btn-mark" class="icon" title="Laserpointer &amp; Markieren (P)">◉</button>
+    <button id="btn-reset" class="icon" title="Ansicht zurücksetzen (R)">⟲</button>
+    <button id="btn-link"  class="icon" title="Link zur aktuellen Ansicht kopieren (L)">🔗</button>
+    <button id="btn-panel" class="icon" title="Einstellungen (S)">⚙</button>
+    <button id="btn-help"  class="icon" title="Hilfe (?)">?</button>
+    <button id="btn-full"  class="icon" title="Vollbild (F)">⛶</button>
+    <button id="btn-export" class="btn primary" title="Ausschnitt exportieren (E)">Export</button>
+  </header>
+
+  <!-- Einstellungs-Panel -->
+  <aside id="panel" class="hidden">
+    <div class="panel-head"><h2>Einstellungen</h2><button id="panel-close" class="icon">✕</button></div>
+
+    <section>
+      <h3>Projektion</h3>
+      <label class="field" id="row-panini-d">
+        <span>Panini-Distanz <b id="pd-val">1.00</b></span>
+        <input id="rng-pd" type="range" min="0" max="2" step="0.01" value="1">
+      </label>
+      <label class="field" id="row-panini-vc">
+        <span>Vertikale Kompression <b id="pv-val">1.00</b></span>
+        <input id="rng-pv" type="range" min="0" max="1" step="0.01" value="1">
+      </label>
+      <label class="field">
+        <span>Rollwinkel <b id="roll-val">0.0°</b></span>
+        <input id="rng-roll" type="range" min="-180" max="180" step="0.1" value="0">
+      </label>
+    </section>
+
+    <section>
+      <h3>Quellbild</h3>
+      <div class="kv"><span>Datei</span><b id="src-name">–</b></div>
+      <div class="kv"><span>Auflösung</span><b id="src-size">–</b></div>
+      <div class="kv"><span>Abdeckung</span><b id="src-cov">–</b></div>
+      <div class="kv" id="row-heading" style="display:none"><span>Nordrichtung</span><b id="src-heading">–</b></div>
+      <label class="field">
+        <span>Horizontales Quell-FOV <b id="shfov-val">360°</b></span>
+        <input id="rng-shfov" type="range" min="10" max="360" step="1" value="360">
+      </label>
+      <label class="field">
+        <span>Vertikaler Versatz <b id="svoff-val">0.0°</b></span>
+        <input id="rng-svoff" type="range" min="-90" max="90" step="0.5" value="0">
+      </label>
+      <button id="btn-srcreset" class="btn wide">Quell-Geometrie zurücksetzen</button>
+    </section>
+
+    <section>
+      <h3>Laserpointer</h3>
+      <label class="field">
+        <span>Sichtbar für</span>
+        <select id="sel-inklife"></select>
+      </label>
+      <label class="field">
+        <span>Farbe</span>
+        <select id="sel-inkcolor"></select>
+      </label>
+      <button id="btn-inkclear" class="btn wide">Markierungen löschen (C)</button>
+      <p class="muted small" style="margin:10px 0 0">
+        Mit <kbd>P</kbd> umschalten. Zum Schwenken die rechte Maustaste oder die
+        <kbd>Leertaste</kbd> halten, letzte Markierung zurück mit
+        <kbd>Strg</kbd>+<kbd>Z</kbd>.
+      </p>
+    </section>
+
+    <section>
+      <h3>Darstellung</h3>
+      <label class="check"><input id="chk-smooth" type="checkbox" checked><span>Weiche Bewegung</span></label>
+      <label class="check"><input id="chk-grid" type="checkbox"><span>Gradnetz einblenden</span></label>
+      <label class="check"><input id="chk-hq" type="checkbox" checked><span>Hohe Renderauflösung (HiDPI)</span></label>
+      <label class="field">
+        <span>Hintergrund</span>
+        <select id="sel-bg">
+          <option value="0">Dunkel</option>
+          <option value="1">Schwarz</option>
+          <option value="2">Karo</option>
+        </select>
+      </label>
+    </section>
+  </aside>
+
+  <!-- Statusleiste -->
+  <footer id="status" class="hidden">
+    <span title="Blickrichtung"><span id="st-yaw-label">Gier</span> <b id="st-yaw">0.0°</b></span>
+    <span title="Neigung">Nick <b id="st-pitch">0.0°</b></span>
+    <span title="Horizontales Blickfeld">FOV <b id="st-fov">75.0°</b></span>
+    <span class="spacer"></span>
+    <span id="st-cursor" title="Position unter dem Mauszeiger">–</span>
+    <span id="st-info"></span>
+    <span id="st-version" title="Aktive Programmversion"></span>
+  </footer>
+</div>
+
+<!-- Export-Dialog -->
+<div id="export-modal" class="modal hidden">
+  <div class="modal-card">
+    <div class="modal-head"><h2>Ausschnitt exportieren</h2><button id="ex-close" class="icon">✕</button></div>
+    <div class="modal-body">
+      <p class="muted">Der aktuell sichtbare Ausschnitt wird mit identischem Blickfeld in beliebiger Auflösung neu berechnet – direkt aus den Originaldaten.</p>
+
+      <div class="preset-row" id="ex-presets"></div>
+
+      <div class="grid2">
+        <label class="field"><span>Breite (px)</span><input id="ex-w" type="number" min="16" max="30000" step="1"></label>
+        <label class="field"><span>Höhe (px)</span><input id="ex-h" type="number" min="16" max="30000" step="1"></label>
+      </div>
+      <label class="check"><input id="ex-lockaspect" type="checkbox" checked><span>Seitenverhältnis der Ansicht beibehalten</span></label>
+
+      <div class="grid2">
+        <label class="field"><span>Kantenglättung</span>
+          <select id="ex-ss">
+            <option value="1">Aus (1×)</option>
+            <option value="2" selected>2× Supersampling</option>
+            <option value="3">3× Supersampling</option>
+            <option value="4">4× Supersampling</option>
+          </select>
+        </label>
+        <label class="field"><span>Format</span>
+          <select id="ex-fmt">
+            <option value="image/png" selected>PNG (verlustfrei)</option>
+            <option value="image/jpeg">JPEG</option>
+            <option value="image/webp">WebP</option>
+          </select>
+        </label>
+      </div>
+      <label class="field" id="ex-qrow" style="display:none"><span>Qualität <b id="ex-q-val">92</b></span>
+        <input id="ex-q" type="range" min="50" max="100" step="1" value="92">
+      </label>
+
+      <div class="note" id="ex-note"></div>
+      <div class="bar" id="ex-progress-wrap" style="display:none"><div id="ex-progress"></div></div>
+    </div>
+    <div class="modal-foot">
+      <button id="ex-cancel" class="btn">Abbrechen</button>
+      <button id="ex-go" class="btn primary">Exportieren</button>
+    </div>
+  </div>
+</div>
+
+<!-- Hilfe-Dialog -->
+<div id="help-modal" class="modal hidden">
+  <div class="modal-card">
+    <div class="modal-head"><h2>Bedienung</h2><button id="help-close" class="icon">✕</button></div>
+    <div class="modal-body">
+      <table class="keys">
+        <tr><td>Ziehen mit Maus</td><td>Im Panorama bewegen</td></tr>
+        <tr><td>Mausrad</td><td>Zoomen (auf Cursorposition)</td></tr>
+        <tr><td>Doppelklick</td><td>Auf Punkt zentrieren</td></tr>
+        <tr><td>Zwei Finger</td><td>Zoomen &amp; verschieben</td></tr>
+        <tr><td><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd></td><td>Blickrichtung ändern</td></tr>
+        <tr><td><kbd>+</kbd> <kbd>−</kbd></td><td>Zoomen</td></tr>
+        <tr><td><kbd>[</kbd> <kbd>]</kbd></td><td>Bild rollen</td></tr>
+        <tr><td><kbd>1</kbd> … <kbd>7</kbd></td><td>Projektion wählen</td></tr>
+        <tr><td><kbd>P</kbd></td><td>Laserpointer &amp; Markieren an/aus</td></tr>
+        <tr><td>… linke Maustaste</td><td>Markieren – der Strich verblasst von selbst</td></tr>
+        <tr><td>… rechte Maustaste, <kbd>Leertaste</kbd></td><td>Schwenken im Markiermodus</td></tr>
+        <tr><td><kbd>Strg</kbd>+<kbd>Z</kbd></td><td>Letzte Markierung zurücknehmen</td></tr>
+        <tr><td><kbd>C</kbd></td><td>Alle Markierungen löschen</td></tr>
+        <tr><td><kbd>R</kbd></td><td>Ansicht zurücksetzen</td></tr>
+        <tr><td><kbd>E</kbd></td><td>Export-Dialog</td></tr>
+        <tr><td><kbd>O</kbd></td><td>Bild öffnen</td></tr>
+        <tr><td><kbd>S</kbd></td><td>Einstellungen</td></tr>
+        <tr><td><kbd>F</kbd></td><td>Vollbild</td></tr>
+        <tr><td><kbd>L</kbd></td><td>Link zur aktuellen Ansicht kopieren</td></tr>
+        <tr><td><kbd>G</kbd></td><td>Gradnetz</td></tr>
+      </table>
+      <h3>Projektionen</h3>
+      <ul class="muted small" id="help-proj"></ul>
+      <h3>Kompass</h3>
+      <p class="muted small">Bringt die Datei eine Nordrichtung mit (XMP/GPano oder
+      EXIF), erscheint oben ein Kompassband und die Statusleiste zeigt die
+      Blickrichtung statt des Gierwinkels. Ohne diese Angabe bleibt beides aus –
+      geraten wird nichts. Bei steilem Blick nach oben oder unten sowie bei
+      stark gedrehtem Bild blendet sich das Band aus, weil ein waagerechtes
+      Band dort nichts Sinnvolles mehr aussagt.</p>
+
+      <h3>Version</h3>
+      <p class="muted small" id="help-version"></p>
+    </div>
+  </div>
+</div>
+
+<input id="file" type="file" accept="image/*" hidden>
+<div id="toast" class="hidden"></div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

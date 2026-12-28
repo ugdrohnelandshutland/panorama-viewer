@@ -1,0 +1,19 @@
+# Lokale Claude-Code-Einstellungen
+.claude/
+
+# Betriebssystem
+.DS_Store
+Thumbs.db
+
+# Keine Bilder im Repository – Panoramen bleiben lokal.
+# (Bewusst hinzufügen ginge mit: git add -f pfad/bild.jpg)
+*.jpg
+*.jpeg
+*.png
+*.webp
+*.tif
+*.tiff
+*.heic
+*.heif
+panorama-viewer-*.zip
+RELEASE_NOTES.md
