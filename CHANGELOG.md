@@ -27,6 +27,9 @@ die Nummerierung [Semantic Versioning](https://semver.org/lang/de/).
   Rückgängig nur mit der Tastatur.
 - **Vollbild** blendet die Leisten nach drei Sekunden aus.
 - „Über“ und „Neuigkeiten“ in der Statusleiste.
+- **App-Icon** nach dem Muster der anderen Anwendungen: Navy-Fläche, Schild in
+  Teal, helles Motiv (gewölbtes Panorama) mit einem Akzentpunkt. Für den
+  Browser-Tab gibt es eine vereinfachte Fassung, für den Startbildschirm ein PNG.
 - MIT-Lizenz.
 
 ## [1.4.0] – 2026-08-13

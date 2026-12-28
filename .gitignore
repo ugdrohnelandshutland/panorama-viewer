@@ -15,5 +15,7 @@ Thumbs.db
 *.tiff
 *.heic
 *.heif
+# Ausnahme: App-Icon
+!icons/*.png
 panorama-viewer-*.zip
 RELEASE_NOTES.md

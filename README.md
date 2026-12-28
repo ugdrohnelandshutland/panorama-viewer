@@ -157,7 +157,7 @@ Ansichten lassen sich verlinken (Taste `L` kopiert den Link zur aktuellen Ansich
 index.html          Oberfläche
 CHANGELOG.md        Änderungen je Version (technisch)
 css/style.css       Gestaltung, Farbwerte für Tag und Nacht
-icons/              App-Icon und Icon-Sprite
+icons/              App-Icon (icon.svg), Tab-Icon (favicon.svg), Homescreen-PNG, Icon-Sprite
 js/version.js       Versionsnummer (einzige Quelle)
 js/changelog.js     „Neuigkeiten“ in der Anwendung
 js/main.js          UI-Logik, Dialoge, Tastatur

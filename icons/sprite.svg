@@ -16,5 +16,5 @@
 <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
 <symbol id="i-fullexit" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></symbol>
 <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8 4 3 9l5 5"/><path d="M3 9h11a6 6 0 0 1 0 12h-4"/></symbol>
-<symbol id="i-globe" viewBox="0 0 24 24"><path d="M2 6c6 2.500 14 2.500 20 0v12c-6-2.500-14-2.500-20 0z"/><path d="m5 16 5-5 3.500 3 2.500-2 3 3.500"/></symbol>
+<symbol id="i-pano" viewBox="0 0 24 24"><path d="M2 5q10 3.500 20 0v14q-10-3.500-20 0z"/><path d="m6 14.500 5-4.500 3 2.500 1.500-1 2.500 3M7 9.500h.01"/></symbol>
 </svg>
