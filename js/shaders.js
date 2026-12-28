@@ -129,7 +129,7 @@ void main(){
     a = max(1.0 - smoothstep(0.0, fw * 1.2, dLat), 1.0 - smoothstep(0.0, fwl * 1.2, dLon));
     float horizon = 1.0 - smoothstep(0.0, fw * 2.0, abs(latD));
     float meridian = 1.0 - smoothstep(0.0, fwl * 2.0, abs(lonD));
-    col = mix(col, vec3(0.29, 0.66, 1.0), a * 0.38);
+    col = mix(col, vec3(0.345, 0.835, 0.8), a * 0.38);
     col = mix(col, vec3(1.0, 0.85, 0.35), max(horizon, meridian) * 0.55);
   }
 

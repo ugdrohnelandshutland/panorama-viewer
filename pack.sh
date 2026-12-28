@@ -1,6 +1,6 @@
 #!/bin/bash
 # Schnürt ein Zip mit genau den Dateien, die zum Betrieb nötig sind:
-# index.html, css/ und js/ – ohne README, Changelog, Skripte und Git-Daten.
+# index.html, css/, js/, icons/ und LICENSE – ohne README, Changelog, Skripte und Git-Daten.
 # Die Versionsnummer kommt aus js/version.js.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -13,7 +13,7 @@ fi
 
 OUT="panorama-viewer-$VERSION.zip"
 rm -f "$OUT"
-zip -r -q -X "$OUT" index.html css js -x '.*' '*/.*'
+zip -r -q -X "$OUT" index.html css js icons LICENSE -x '.*' '*/.*'
 
 echo "$OUT"
 unzip -l "$OUT"

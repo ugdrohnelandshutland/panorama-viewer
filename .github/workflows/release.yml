@@ -1,5 +1,5 @@
 # Legt bei einem Tag wie v1.4.0 automatisch ein GitHub-Release an und hängt
-# ein Zip mit index.html, css/ und js/ daran – ohne README, Changelog und
+# ein Zip mit index.html, css/, js/ und icons/ daran – ohne README, Changelog und
 # Entwicklungsdateien.
 name: Release
 
@@ -25,6 +25,10 @@ jobs:
             echo "::error::Tag $TAG passt nicht zu js/version.js ($VERSION)."
             exit 1
           fi
+          if ! grep -q "version: '$VERSION'" js/changelog.js; then
+            echo "::error::In js/changelog.js fehlt der Eintrag für $VERSION."
+            exit 1
+          fi
 
       - name: Paket schnüren
         run: ./pack.sh
@@ -36,7 +40,7 @@ jobs:
             keep     { print }
           ' CHANGELOG.md > RELEASE_NOTES.md
           echo >> RELEASE_NOTES.md
-          echo "Das Zip enthält nur die zum Betrieb nötigen Dateien: \`index.html\`, \`css/\` und \`js/\`." >> RELEASE_NOTES.md
+          echo "Das Zip enthält nur die zum Betrieb nötigen Dateien: \`index.html\`, \`css/\`, \`js/\` und \`icons/\`." >> RELEASE_NOTES.md
           echo "Entpacken und den Inhalt auf den Webspace legen – ein Server, der \`.js\` als \`text/javascript\` ausliefert, genügt." >> RELEASE_NOTES.md
           cat RELEASE_NOTES.md
 

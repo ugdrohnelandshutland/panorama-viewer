@@ -8,6 +8,12 @@ sichtbaren Ausschnitts**.
 
 Keine Abhängigkeiten, kein Build-Schritt – reines WebGL 2 und ES-Module.
 
+Gehört zu den Werkzeugen der [UG Drohne Landshut Land](https://github.com/ugdrohnelandshutland)
+und teilt sich die Gestaltung mit dem
+[Drone Live Stream Hub](https://github.com/ugdrohnelandshutland/drone-live-stream-hub) und
+[EÜDOK](https://github.com/ugdrohnelandshutland/euedok). Geöffnete Bilder bleiben im Browser
+und werden nicht hochgeladen.
+
 ## Starten
 
 ```bash
@@ -142,16 +148,18 @@ Ansichten lassen sich verlinken (Taste `L` kopiert den Link zur aktuellen Ansich
 ?img=pfad/panorama.jpg&proj=1&yaw=35&pitch=-8&fov=140&d=1&vc=1&grid=1&bg=2
 ```
 
-`img` (URL des Bildes), `demo=1` (Testbild), `proj` (0–6), `yaw`, `pitch`,
+`theme` (`tag` oder `nacht`), `img` (URL des Bildes), `demo=1` (Testbild), `proj` (0–6), `yaw`, `pitch`,
 `roll`, `fov` (Grad), `d`/`vc` (Panini), `grid`, `bg` (0 dunkel, 1 schwarz, 2 kariert).
 
 ## Aufbau
 
 ```
 index.html          Oberfläche
-CHANGELOG.md        Änderungen je Version
-css/style.css       Gestaltung
+CHANGELOG.md        Änderungen je Version (technisch)
+css/style.css       Gestaltung, Farbwerte für Tag und Nacht
+icons/              App-Icon und Icon-Sprite
 js/version.js       Versionsnummer (einzige Quelle)
+js/changelog.js     „Neuigkeiten“ in der Anwendung
 js/main.js          UI-Logik, Dialoge, Tastatur
 js/viewer.js        WebGL-Renderer, Kamera, Maus-/Touch-Steuerung
 js/shaders.js       GLSL (inverse Projektion, Kachel-Sampling, Gradnetz)
@@ -168,8 +176,12 @@ Voraussetzung ist ein Browser mit WebGL 2 (Chrome, Edge, Firefox, Safari 15+).
 
 ## Version
 
-Die laufende Version steht unten rechts in der Statusleiste, ausführlich im
-Hilfe-Dialog (Taste `?`) und in der Browser-Konsole. Weicht sie nach einem
+Die laufende Version steht unten rechts in der Statusleiste, ausführlich unter
+„Über“ und in der Browser-Konsole. Weicht sie nach einem
 Update von der Nummer in `js/version.js` ab, liefert der Browser eine
 zwischengespeicherte Fassung aus — dann mit `Strg`+`Umschalt`+`R` neu laden.
 Was sich je Version geändert hat, steht in [CHANGELOG.md](CHANGELOG.md).
+
+## Lizenz
+
+[MIT](LICENSE)

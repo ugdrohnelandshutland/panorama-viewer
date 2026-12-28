@@ -1,10 +1,33 @@
 # Änderungen
 
-Die aktive Version steht unten rechts in der Statusleiste und ausführlich im
-Hilfe-Dialog (Taste `?`). Gepflegt wird sie in `js/version.js`.
+Die aktive Version steht unten rechts in der Statusleiste und ausführlich unter
+„Über“. Gepflegt wird sie in `js/version.js`.
 
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 die Nummerierung [Semantic Versioning](https://semver.org/lang/de/).
+
+## [2.0.0] – 2026-12-28
+
+### Geändert
+- **Neues Aussehen** in Navy und Teal mit denselben Gestaltungswerten wie
+  Drone Live Stream Hub und EÜDOK; Wortmarke, eigenes Icon und Linien-Icons
+  statt Emojis.
+- Kopf- und Statusleiste liegen neben dem Bild statt darüber, nur im Vollbild
+  noch als Überlagerung. Links geben deshalb denselben Blickwinkel wieder, das
+  Seitenverhältnis der Bildfläche ist aber etwas breiter als bisher.
+- Knöpfe und Regler sind mindestens 48 px hoch. Auf schmalen Geräten liegen die
+  Aktionen am unteren Rand, die Einstellungen fahren als Blatt von unten ein.
+- Kompassmarke und Gradnetz in Teal statt Blau.
+- Das Release-Zip enthält zusätzlich `icons/` und `LICENSE`.
+
+### Neu
+- **Tag- und Nachtansicht**, umschaltbar und je Gerät gespeichert; ohne Wahl
+  entscheidet das Gerät. Fest vorgeben lässt sie sich mit `?theme=tag|nacht`.
+- **Markierleiste** mit Farben, Rückgängig, Löschen und Fertig – bisher ging
+  Rückgängig nur mit der Tastatur.
+- **Vollbild** blendet die Leisten nach drei Sekunden aus.
+- „Über“ und „Neuigkeiten“ in der Statusleiste.
+- MIT-Lizenz.
 
 ## [1.4.0] – 2026-08-13
 

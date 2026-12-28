@@ -9,6 +9,7 @@ import { MAX_TILES } from './shaders.js';
 import { VERSION, BUILD_DATE } from './version.js';
 import { PointerLayer, COLORS, DURATIONS } from './pointer.js';
 import { Compass, compassPoint } from './compass.js';
+import { NEWS } from './changelog.js';
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -19,7 +20,7 @@ try {
   viewer = new PanoramaViewer($('gl'));
 } catch (err) {
   document.querySelector('.dz-card').innerHTML =
-    `<div class="dz-icon">⚠️</div><h1>WebGL 2 nicht verfügbar</h1><p>${err.message}</p>`;
+    `<svg class="i"><use href="icons/sprite.svg#i-alert"/></svg><h1>WebGL 2 nicht verfügbar</h1><p>${err.message}</p>`;
   throw err;
 }
 
@@ -43,6 +44,28 @@ function showLoading(on, text = 'Lade …', p = 0) {
   $('load-bar').style.width = `${Math.round(p * 100)}%`;
 }
 
+// Native Dialoge: Fokusführung, Esc und Hintergrund übernimmt der Browser.
+function setupDialog(id, closeId, onClose = () => $(id).close()) {
+  const d = $(id);
+  $(closeId).addEventListener('click', onClose);
+  d.addEventListener('cancel', (e) => { e.preventDefault(); onClose(); });
+  d.addEventListener('click', (e) => { if (e.target === d) onClose(); });
+  return d;
+}
+const showDialog = (d) => { if (!d.open) d.showModal(); };
+
+/* ---------------- Tag / Nacht ---------------- */
+
+const THEME_KEY = 'panorama.theme';   // auch in index.html verwendet
+$('btn-theme').addEventListener('click', () => {
+  const root = document.documentElement;
+  const current = root.dataset.theme
+    ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'day');
+  const next = current === 'night' ? 'day' : 'night';
+  root.dataset.theme = next;
+  try { localStorage.setItem(THEME_KEY, next); } catch { /* gilt dann nur für diese Seite */ }
+});
+
 /* ---------------- Projektionen & FOV ---------------- */
 
 const sel = $('sel-proj');
@@ -56,13 +79,15 @@ $('help-proj').innerHTML = PROJECTIONS
 
 /* ---------------- Version ---------------- */
 
-// An drei Stellen sichtbar, damit ein veralteter Browser-Cache auffällt.
+// An mehreren Stellen sichtbar, damit ein veralteter Browser-Cache auffällt.
+const deDate = (iso) => iso.split('-').reverse().join('.');
 $('st-version').textContent = `v${VERSION}`;
-$('st-version').title = `Panorama Viewer ${VERSION} vom ${BUILD_DATE}`;
-$('help-version').textContent = `Panorama Viewer ${VERSION}, Stand ${BUILD_DATE}. ` +
-  `Die Liste der Änderungen steht in CHANGELOG.md. Zeigt diese Anzeige nach einem ` +
-  `Update eine ältere Version, liegt eine zwischengespeicherte Fassung im Browser: ` +
-  `mit Strg+Umschalt+R neu laden.`;
+$('about-version').textContent = `Version ${VERSION} vom ${deDate(BUILD_DATE)}. ` +
+  `Steht hier nach einem Update noch die alte Nummer, die Seite mit ` +
+  `Strg+Umschalt+R neu laden.`;
+$('news-list').innerHTML = NEWS.map(n =>
+  `<h3>Version ${n.version} <span class="muted small">${deDate(n.date)}</span></h3>` +
+  `<ul class="small">${n.items.map(i => `<li>${i}</li>`).join('')}</ul>`).join('');
 console.info(`Panorama Viewer ${VERSION} (${BUILD_DATE})`);
 
 // Logarithmischer FOV-Regler (0…1000)
@@ -201,7 +226,7 @@ async function open(blob, name, extra = {}) {
     compass.setHeading(p.heading);
 
     $('dropzone').classList.add('hidden');
-    for (const id of ['topbar', 'status']) $(id).classList.remove('hidden');
+    document.body.dataset.pano = '';
 
     const g = viewer.sourceGeo();
     $('rng-shfov').value = Math.round(g.hFov); $('shfov-val').textContent = `${fmt(g.hFov, 0)}°`;
@@ -277,10 +302,25 @@ viewer.onMark = {
 const selInk = $('sel-inkcolor');
 for (const c of COLORS) {
   const o = document.createElement('option');
-  o.value = c.value; o.textContent = c.key[0].toUpperCase() + c.key.slice(1);
+  const name = c.key[0].toUpperCase() + c.key.slice(1);
+  o.value = c.value; o.textContent = name;
   selInk.appendChild(o);
+
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'swatch'; b.dataset.color = c.value;
+  b.title = name; b.setAttribute('aria-label', `Farbe ${name}`);
+  b.style.setProperty('--c', c.value);
+  b.addEventListener('click', () => setInkColor(c.value));
+  $('ink-swatches').appendChild(b);
 }
-selInk.addEventListener('change', () => { ink.color = selInk.value; });
+// Farbwahl gibt es im Panel und in der Markierleiste – beide zeigen dasselbe.
+function setInkColor(color) {
+  ink.color = color;
+  selInk.value = color;
+  for (const b of $('ink-swatches').children) b.setAttribute('aria-pressed', b.dataset.color === color);
+}
+selInk.addEventListener('change', () => setInkColor(selInk.value));
+setInkColor(ink.color);
 
 const selLife = $('sel-inklife');
 for (const d of DURATIONS) {
@@ -296,21 +336,34 @@ selLife.addEventListener('change', () => {
   }
 });
 
-$('btn-inkclear').addEventListener('click', () => {
+function undoMark() {
+  const done = ink.undo();
+  toast(done ? 'Letzte Markierung zurückgenommen.' : 'Keine Markierungen vorhanden.', 1500);
+}
+function clearMarks() {
   const n = ink.count;
   ink.clear();
   toast(n ? `${n} Markierung${n === 1 ? '' : 'en'} gelöscht.` : 'Keine Markierungen vorhanden.', 1800);
-});
+}
+$('btn-inkclear').addEventListener('click', clearMarks);
+$('btn-markclear').addEventListener('click', clearMarks);
+$('btn-undo').addEventListener('click', undoMark);
+$('btn-markdone').addEventListener('click', () => setMarkMode(false));
 
 let markHintShown = false;
 function setMarkMode(on) {
   viewer.markMode = on;
   ink.setActive(on);
   $('btn-mark').classList.toggle('on', on);
+  $('btn-mark').setAttribute('aria-pressed', on);
+  $('markbar').classList.toggle('hidden', !on);
+  document.body.toggleAttribute('data-marking', on);
   $('gl').classList.toggle('marking', on);
   if (on && !markHintShown) {
     markHintShown = true;
-    toast('Laserpointer an – Striche verblassen von selbst. Schwenken mit rechter Maustaste oder Leertaste.', 4200);
+    toast(matchMedia('(pointer: coarse)').matches
+      ? 'Mit einem Finger zeichnen, mit zwei Fingern schwenken und zoomen.'
+      : 'Striche verblassen von selbst. Schwenken mit rechter Maustaste oder Leertaste.', 4200);
   }
 }
 $('btn-mark').addEventListener('click', () => setMarkMode(!viewer.markMode));
@@ -376,8 +429,8 @@ $('btn-link').addEventListener('click', async () => {
 
 /* ---------------- Export ---------------- */
 
-const exModal = $('export-modal');
 let exBusy = false;
+const exModal = setupDialog('export-modal', 'ex-close', closeExport);
 
 function viewAspect() {
   return $('gl').clientWidth / Math.max(1, $('gl').clientHeight);
@@ -395,7 +448,7 @@ const PRESETS = [
 ];
 for (const p of PRESETS) {
   const b = document.createElement('button');
-  b.className = 'btn'; b.textContent = p.label;
+  b.type = 'button'; b.className = 'btn'; b.textContent = p.label;
   b.addEventListener('click', () => {
     const dpr = viewer.dpr || 1;
     const w = p.w ?? Math.round($('gl').clientWidth * dpr * p.f);
@@ -447,19 +500,17 @@ $('ex-q').addEventListener('input', e => { $('ex-q-val').textContent = e.target.
 
 function openExport() {
   if (!pano) return;
-  exModal.classList.remove('hidden');
+  showDialog(exModal);
   const dpr = viewer.dpr || 1;
   const w = Math.round($('gl').clientWidth * dpr * 2);
   setExportSize(w, w / viewAspect());
   for (const el of $('ex-presets').children) el.classList.remove('on');
   $('ex-presets').children[1]?.classList.add('on');
 }
-function closeExport() { if (!exBusy) exModal.classList.add('hidden'); }
+function closeExport() { if (!exBusy) exModal.close(); }
 
 $('btn-export').addEventListener('click', openExport);
-$('ex-close').addEventListener('click', closeExport);
 $('ex-cancel').addEventListener('click', closeExport);
-exModal.addEventListener('click', e => { if (e.target === exModal) closeExport(); });
 
 $('ex-go').addEventListener('click', async () => {
   if (exBusy || !pano) return;
@@ -504,7 +555,7 @@ $('ex-go').addEventListener('click', async () => {
     setTimeout(() => URL.revokeObjectURL(url), 20000);
 
     toast(`Exportiert: ${fname} (${(blob.size / 1048576).toFixed(1)} MB)`, 4000);
-    exModal.classList.add('hidden');
+    exModal.close();
   } catch (err) {
     console.error(err);
     $('ex-note').textContent = 'Fehler: ' + err.message;
@@ -524,14 +575,72 @@ const togglePanel = () => $('panel').classList.toggle('hidden');
 $('btn-panel').addEventListener('click', togglePanel);
 $('panel-close').addEventListener('click', togglePanel);
 
-const helpModal = $('help-modal');
-$('btn-help').addEventListener('click', () => helpModal.classList.remove('hidden'));
-$('help-close').addEventListener('click', () => helpModal.classList.add('hidden'));
-helpModal.addEventListener('click', e => { if (e.target === helpModal) helpModal.classList.add('hidden'); });
+const helpModal = setupDialog('help-modal', 'help-close');
+const aboutModal = setupDialog('about-modal', 'about-close');
+const newsModal = setupDialog('news-modal', 'news-close');
+$('btn-help').addEventListener('click', () => showDialog(helpModal));
+$('btn-about').addEventListener('click', () => showDialog(aboutModal));
+$('st-version').addEventListener('click', () => showDialog(newsModal));
+
+/* Vollbild: Die Leisten liegen über dem Bild und blenden sich nach kurzer Zeit
+   aus. Zurück holt sie ein Tippen ins Bild, die Maus am Rand oder die Tastatur. */
+const BARS_MS = 3000;
+const EDGE = 90;             // px am oberen und unteren Rand
+let barsTimer = 0;
+const inFullscreen = () => !!document.fullscreenElement;
+
+function hideBars() {
+  clearTimeout(barsTimer);
+  if (!inFullscreen()) return;
+  // Nicht wegblenden, was gerade benutzt wird.
+  if (document.querySelector('#topbar:hover, #status:hover, #topbar select:focus, #topbar :focus-visible, dialog[open]')
+      || !$('panel').classList.contains('hidden')) {
+    barsTimer = setTimeout(hideBars, BARS_MS);
+    return;
+  }
+  document.body.dataset.bars = 'off';
+}
+function showBars() {
+  document.body.dataset.bars = 'on';
+  clearTimeout(barsTimer);
+  barsTimer = setTimeout(hideBars, BARS_MS);
+}
 
 $('btn-full').addEventListener('click', () => {
-  if (document.fullscreenElement) document.exitFullscreen();
-  else document.documentElement.requestFullscreen?.();
+  if (inFullscreen()) document.exitFullscreen();
+  else document.documentElement.requestFullscreen?.().catch(() => toast('Vollbild ist hier nicht möglich.'));
+});
+// Auf dem iPhone gibt es kein Vollbild für Webseiten.
+if (!document.fullscreenEnabled) $('btn-full').classList.add('hidden');
+
+document.addEventListener('fullscreenchange', () => {
+  const on = inFullscreen();
+  document.body.toggleAttribute('data-fullscreen', on);
+  $('btn-full').querySelector('use').setAttribute('href', `icons/sprite.svg#i-${on ? 'fullexit' : 'full'}`);
+  $('btn-full').setAttribute('aria-label', on ? 'Vollbild beenden' : 'Vollbild');
+  $('btn-full').title = on ? 'Vollbild beenden (F)' : 'Vollbild (F)';
+  if (on) showBars();
+  else { clearTimeout(barsTimer); delete document.body.dataset.bars; }
+});
+
+window.addEventListener('pointermove', (e) => {
+  if (!inFullscreen() || e.pointerType !== 'mouse' || e.buttons) return;
+  if (e.clientY < EDGE || e.clientY > innerHeight - EDGE) showBars();
+});
+window.addEventListener('keydown', (e) => { if (inFullscreen() && e.key === 'Tab') showBars(); });
+
+// Kurzes Tippen ins Bild schaltet die Leisten um; Ziehen, Zoomen und Markieren nicht.
+let tap = null;
+$('gl').addEventListener('pointerdown', (e) => {
+  tap = e.isPrimary && e.pointerType !== 'mouse' && !viewer.markMode
+    ? { x: e.clientX, y: e.clientY, t: e.timeStamp } : null;
+});
+$('gl').addEventListener('pointerup', (e) => {
+  if (!tap || !inFullscreen()) return;
+  const quick = e.timeStamp - tap.t < 300 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 10;
+  tap = null;
+  if (!quick) return;
+  if (document.body.dataset.bars === 'off') showBars(); else hideBars();
 });
 
 $('btn-reset').addEventListener('click', () => {
@@ -544,6 +653,7 @@ $('btn-reset').addEventListener('click', () => {
 
 window.addEventListener('keydown', (e) => {
   if (e.target.matches('input, select, textarea')) return;
+  if (document.querySelector('dialog[open]')) return;   // Esc behandelt der Dialog selbst
   const mod = e.ctrlKey || e.metaKey || e.altKey;
 
   // Strg+Z nimmt die letzte Markierung zurück
@@ -554,9 +664,7 @@ window.addEventListener('keydown', (e) => {
   if (mod) return;
 
   if (e.key === 'Escape') {
-    if (!exModal.classList.contains('hidden')) closeExport();
-    else if (!helpModal.classList.contains('hidden')) helpModal.classList.add('hidden');
-    else if (viewer.markMode) setMarkMode(false);
+    if (viewer.markMode) setMarkMode(false);
     else if (!$('panel').classList.contains('hidden')) togglePanel();
     return;
   }
@@ -592,10 +700,10 @@ window.addEventListener('keydown', (e) => {
     case 'f': case 'F': $('btn-full').click(); break;
     case 'l': case 'L': $('btn-link').click(); break;
     case 'p': case 'P': setMarkMode(!viewer.markMode); break;
-    case 'c': case 'C': $('btn-inkclear').click(); break;
+    case 'c': case 'C': clearMarks(); break;
     case 'g': case 'G': $('chk-grid').checked = !$('chk-grid').checked;
                         $('chk-grid').dispatchEvent(new Event('change')); break;
-    case '?': helpModal.classList.remove('hidden'); break;
+    case '?': showDialog(helpModal); break;
     default:
       if (e.key >= '1' && e.key <= '7') {
         viewer.setProjection(+e.key - 1);

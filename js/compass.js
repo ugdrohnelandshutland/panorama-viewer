@@ -119,7 +119,7 @@ export class Compass {
 
     // Marke für die Blickmitte – vollständig innerhalb des Bandes
     const mid = w / 2;
-    ctx.fillStyle = 'rgba(74,168,255,.98)';
+    ctx.fillStyle = '#58d5cc';
     ctx.beginPath();
     ctx.moveTo(mid, 10); ctx.lineTo(mid - 6, 0); ctx.lineTo(mid + 6, 0);
     ctx.closePath(); ctx.fill();
